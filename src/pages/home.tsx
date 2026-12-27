@@ -1,6 +1,5 @@
 import {
   DnsOutlined,
-  HelpOutlineRounded,
   HistoryEduOutlined,
   RouterOutlined,
   SettingsOutlined,
@@ -237,12 +236,6 @@ const HomePage = () => {
   const homeCards =
     (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
 
-  const toGithubDoc = useLockFn(() =>
-    openExternalUrl('https://clash-verge-rev.github.io/index.html').catch(
-      showNotice.error,
-    ),
-  )
-
   const openSettings = useCallback(() => {
     setSettingsOpen(true)
   }, [])
@@ -331,11 +324,6 @@ const HomePage = () => {
               color="inherit"
             >
               <HistoryEduOutlined />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t('home.page.tooltips.manual')} arrow>
-            <IconButton onClick={toGithubDoc} size="small" color="inherit">
-              <HelpOutlineRounded />
             </IconButton>
           </Tooltip>
           <Tooltip title={t('home.page.tooltips.settings')} arrow>
