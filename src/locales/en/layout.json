@@ -4,12 +4,12 @@
       "tabs": {
         "home": "Home",
         "proxies": "Proxies",
+        "bridge": "Bridge",
         "profiles": "Profiles",
         "connections": "Connections",
         "rules": "Rules",
         "logs": "Logs",
         "unlock": "Test",
-        "residentialChain": "Bridge",
         "settings": "Settings"
       },
       "menu": {
