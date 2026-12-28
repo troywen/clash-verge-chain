@@ -244,12 +244,12 @@ export interface TranslationResources {
             unlock: string
           }
           tabs: {
+            bridge: string
             connections: string
             home: string
             logs: string
             profiles: string
             proxies: string
-            residentialChain: string
             rules: string
             settings: string
             unlock: string

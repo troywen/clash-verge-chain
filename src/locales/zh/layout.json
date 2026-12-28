@@ -4,12 +4,12 @@
       "tabs": {
         "home": "首 页",
         "proxies": "代 理",
+        "bridge": "桥 接",
         "profiles": "订 阅",
         "connections": "连 接",
         "rules": "规 则",
         "logs": "日 志",
         "unlock": "测 试",
-        "residentialChain": "桥 接",
         "settings": "设 置"
       },
       "menu": {

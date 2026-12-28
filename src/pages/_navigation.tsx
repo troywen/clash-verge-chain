@@ -19,12 +19,12 @@ import SettingsSvg from '@/assets/image/itemicon/settings.svg?react'
 import UnlockSvg from '@/assets/image/itemicon/unlock.svg?react'
 
 import { navigationItems } from './_navigation-meta'
+import BridgePage from './bridge'
 import ConnectionsPage from './connections'
 import HomePage from './home'
 import LogsPage from './logs'
 import ProfilePage from './profiles'
 import ProxyPage from './proxies'
-import ResidentialChainPage from './residential-chain'
 import RulesPage from './rules'
 import SettingPage from './settings'
 import UnlockPage from './unlock'
@@ -46,6 +46,11 @@ export const navItems: NavigationItem[] = [
     ...navigationItems.proxies,
     icon: [<WifiOutlinedIcon key="mui" />, <ProxiesSvg key="svg" />],
     Component: ProxyPage,
+  },
+  {
+    ...navigationItems.bridge,
+    icon: [<HubOutlinedIcon key="mui" />, <HubOutlinedIcon key="svg" />],
+    Component: BridgePage,
   },
   {
     ...navigationItems.profiles,
@@ -71,11 +76,6 @@ export const navItems: NavigationItem[] = [
     ...navigationItems.unlock,
     icon: [<LockOpenOutlinedIcon key="mui" />, <UnlockSvg key="svg" />],
     Component: UnlockPage,
-  },
-  {
-    ...navigationItems.residentialChain,
-    icon: [<HubOutlinedIcon key="mui" />, <HubOutlinedIcon key="svg" />],
-    Component: ResidentialChainPage,
   },
   {
     ...navigationItems.settings,

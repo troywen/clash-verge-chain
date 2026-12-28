@@ -4,6 +4,10 @@ export const navigationItems = {
     label: 'layout.components.navigation.tabs.proxies',
     path: '/proxies',
   },
+  bridge: {
+    label: 'layout.components.navigation.tabs.bridge',
+    path: '/bridge',
+  },
   profiles: {
     label: 'layout.components.navigation.tabs.profiles',
     path: '/profile',
@@ -17,10 +21,6 @@ export const navigationItems = {
   unlock: {
     label: 'layout.components.navigation.tabs.unlock',
     path: '/unlock',
-  },
-  residentialChain: {
-    label: 'layout.components.navigation.tabs.residentialChain',
-    path: '/residential-chain',
   },
   settings: {
     label: 'layout.components.navigation.tabs.settings',
