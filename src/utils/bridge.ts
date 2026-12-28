@@ -114,9 +114,16 @@ export const BRIDGE_GENERATED_PREFIX = '⛓️ '
 export const DEFAULT_ANTI_LEAK: AntiLeakSettings = {
   forceFakeIp: true,
   killSwitch: true,
-  strictRoute: true,
+  strictRoute: false,
   disableIpv6: true,
   dnsServers: ['https://1.1.1.1/dns-query', 'https://dns.google/dns-query'],
+}
+
+const INFO_NODE_PATTERN =
+  /(剩余流量|距离下次重置|套餐到期|过期时间|官网[:：]|备用官网|客服邮箱|流量重置|重置剩余|联系客服|最新地址|群组|频道)/i
+
+function isInfoPlaceholderNode(name: string): boolean {
+  return INFO_NODE_PATTERN.test(name)
 }
 
 export const DEFAULT_ROUTING: BridgeRoutingSettings = {
@@ -453,7 +460,11 @@ export function parseSubscriptionSummary(yamlText: string): SubscriptionSummary 
           typeof (item as Record<string, unknown>).name === 'string',
       )
       .map((item) => String(item.name))
-      .filter((name) => !name.startsWith(BRIDGE_GENERATED_PREFIX))
+      .filter(
+        (name) =>
+          !name.startsWith(BRIDGE_GENERATED_PREFIX) &&
+          !isInfoPlaceholderNode(name),
+      )
 
     const rawGroups = Array.isArray(obj['proxy-groups'])
       ? obj['proxy-groups']
@@ -656,13 +667,14 @@ export function generateBridgeYaml(
     ? (baseDoc.proxies as Record<string, unknown>[])
     : []
 
-  // Strip any previously generated bridge entries so regenerating stays idempotent
+  // Strip any previously generated bridge entries and subscription info placeholder nodes
   const sourceProxies = rawProxies.filter(
     (p) =>
       p &&
       typeof p === 'object' &&
       typeof p.name === 'string' &&
-      !String(p.name).startsWith(BRIDGE_GENERATED_PREFIX),
+      !String(p.name).startsWith(BRIDGE_GENERATED_PREFIX) &&
+      !isInfoPlaceholderNode(String(p.name)),
   )
   const sourceProxyMap = new Map<string, Record<string, unknown>>()
   sourceProxies.forEach((p) => {
@@ -818,10 +830,7 @@ export function generateBridgeYaml(
     return out
   }
 
-  const domesticDns = [
-    'https://dns.alidns.com/dns-query',
-    'https://doh.pub/dns-query',
-  ]
+  const domesticDns = ['223.5.5.5', '119.29.29.29']
   const cleanDirectDomains = normalizeRuleTokens(routing.directDomains ?? [])
   const bypassChina = routing.bypassChina ?? true
 
@@ -841,18 +850,21 @@ export function generateBridgeYaml(
         ipv6: !antiLeak.disableIpv6,
         'enhanced-mode': 'fake-ip',
         'fake-ip-range': '198.18.0.1/16',
-        'respect-rules': true,
+        // Keep respect-rules false so TUN DNS bootstrap never deadlocks on proxy handshakes
+        'respect-rules': false,
         'fake-ip-filter': [
           '*.lan',
           '*.local',
           'localhost.ptlogin2.qq.com',
           '+.msftconnecttest.com',
           '+.msftncsi.com',
+          '+.stun.*.*',
+          'time.*.com',
           'dns.alidns.com',
           'doh.pub',
           ...cleanDirectDomains.map((d) => `+.${d}`),
         ],
-        'default-nameserver': ['223.5.5.5', '119.29.29.29'],
+        'default-nameserver': domesticDns,
         'proxy-server-nameserver': domesticDns,
         'direct-nameserver': domesticDns,
         'nameserver-policy': nameserverPolicy,
@@ -921,23 +933,19 @@ export function generateBridgeYaml(
     'unified-delay': true,
     'tcp-concurrent': true,
     dns: dnsConfig,
-    ...(antiLeak.strictRoute
-      ? {
-          tun: {
-            stack: 'mixed',
-            'auto-route': true,
-            'auto-detect-interface': true,
-            'strict-route': true,
-            'dns-hijack': ['any:53'],
-            'route-exclude-address': [
-              '127.0.0.0/8',
-              '10.0.0.0/8',
-              '172.16.0.0/12',
-              '192.168.0.0/16',
-            ],
-          },
-        }
-      : {}),
+    tun: {
+      stack: 'system',
+      'auto-route': true,
+      'auto-detect-interface': true,
+      'strict-route': antiLeak.strictRoute,
+      'dns-hijack': ['any:53'],
+      'route-exclude-address': [
+        '127.0.0.0/8',
+        '10.0.0.0/8',
+        '172.16.0.0/12',
+        '192.168.0.0/16',
+      ],
+    },
     proxies: [...sourceProxies, ...generatedProxies],
     'proxy-groups': proxyGroups,
     rules,

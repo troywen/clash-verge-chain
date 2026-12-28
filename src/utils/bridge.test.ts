@@ -100,7 +100,10 @@ proxy-groups:
     const doc = yamlLoad(generated.yamlText) as Record<string, any>
     expect(doc.ipv6).toBe(false)
     expect(doc.dns['enhanced-mode']).toBe('fake-ip')
-    expect(doc.dns['respect-rules']).toBe(true)
+    expect(doc.dns['respect-rules']).toBe(false)
+    expect(doc.dns['proxy-server-nameserver']).toContain('223.5.5.5')
+    expect(doc.tun.stack).toBe('system')
+    expect(doc.tun['strict-route']).toBe(false)
 
     const hop2 = doc.proxies.find((p: any) =>
       String(p.name).includes('H2·JP-Transit-2'),
@@ -153,12 +156,8 @@ proxy-groups:
     expect(
       doc.rules.filter((r: string) => r === `DOMAIN-SUFFIX,openai.com,${BRIDGE_EXIT_GROUP_NAME}`),
     ).toHaveLength(1)
-    expect(doc.dns['nameserver-policy']['geosite:cn']).toContain(
-      'https://dns.alidns.com/dns-query',
-    )
-    expect(doc.dns['direct-nameserver']).toContain(
-      'https://dns.alidns.com/dns-query',
-    )
+    expect(doc.dns['nameserver-policy']['geosite:cn']).toContain('223.5.5.5')
+    expect(doc.dns['direct-nameserver']).toContain('223.5.5.5')
     expect(doc.tun['route-exclude-address']).toContain('192.168.0.0/16')
     expect(doc.rules[doc.rules.length - 1]).toBe(`MATCH,${TRANSIT_GROUP_NAME}`)
   })
