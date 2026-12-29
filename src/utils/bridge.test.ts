@@ -162,6 +162,48 @@ proxy-groups:
     expect(doc.rules[doc.rules.length - 1]).toBe(`MATCH,${TRANSIT_GROUP_NAME}`)
   })
 
+  it('deduplicates identical chain names and strips filtered info nodes from original groups', () => {
+    const dirtySource = `
+proxies:
+  - name: "剩余流量：157.81 GB"
+    type: ss
+    server: info.example.com
+    port: 443
+    cipher: aes-256-gcm
+    password: pass
+  - name: "HK-Transit-1"
+    type: ss
+    server: hk.example.com
+    port: 443
+    cipher: aes-256-gcm
+    password: pass
+proxy-groups:
+  - name: "故障转移"
+    type: fallback
+    proxies:
+      - "剩余流量：157.81 GB"
+      - "HK-Transit-1"
+`
+    const { proxies } = parseResidentialProxies('198.51.100.9:1080:u:p#ResIP')
+    const c1 = createAutoBridgeChain(proxies[0])
+    const c2 = createAutoBridgeChain(proxies[0])
+    const generated = generateBridgeYaml({
+      sourceYaml: dirtySource,
+      residentialPool: proxies,
+      chains: [c1, c2],
+      activeChainId: c1.id,
+      antiLeak: DEFAULT_ANTI_LEAK,
+    })
+    const doc = yamlLoad(generated.yamlText) as Record<string, any>
+    const names = doc.proxies.map((p: any) => p.name)
+    expect(new Set(names).size).toBe(names.length)
+    expect(names).not.toContain('剩余流量：157.81 GB')
+    const fallbackGroup = doc['proxy-groups'].find(
+      (g: any) => g.name === '故障转移',
+    )
+    expect(fallbackGroup.proxies).toEqual(['HK-Transit-1'])
+  })
+
   it('validates auto bridge chains and summarizes source subscriptions', () => {
     const summary = parseSubscriptionSummary(sourceYaml)
     expect(summary.nodeNames).toEqual(['HK-Transit-1', 'JP-Transit-2'])

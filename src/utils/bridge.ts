@@ -684,6 +684,20 @@ export function generateBridgeYaml(
   const poolMap = new Map(residentialPool.map((item) => [item.id, item]))
 
   const generatedProxies: Record<string, unknown>[] = []
+  const usedProxyNames = new Set<string>(sourceNodeNames)
+  const ensureUniqueProxyName = (baseName: string): string => {
+    if (!usedProxyNames.has(baseName)) {
+      usedProxyNames.add(baseName)
+      return baseName
+    }
+    let counter = 2
+    while (usedProxyNames.has(`${baseName} #${counter}`)) {
+      counter += 1
+    }
+    const unique = `${baseName} #${counter}`
+    usedProxyNames.add(unique)
+    return unique
+  }
   const exitProxyNames: string[] = []
   let activeExitName: string | null = null
 
@@ -712,7 +726,9 @@ export function generateBridgeYaml(
         if (isFirst) {
           previousTargetName = String(src.name)
         } else {
-          const hopName = `${BRIDGE_GENERATED_PREFIX}[${shortChain}] H${i + 1}·${sanitizeSegment(String(src.name))}`
+          const hopName = ensureUniqueProxyName(
+            `${BRIDGE_GENERATED_PREFIX}[${shortChain}] H${i + 1}·${sanitizeSegment(String(src.name))}`,
+          )
           generatedProxies.push({
             ...src,
             name: hopName,
@@ -726,10 +742,11 @@ export function generateBridgeYaml(
       if (hop.kind === 'residential') {
         const res = poolMap.get(hop.refId)
         if (!res) continue
-        const hopName =
+        const hopName = ensureUniqueProxyName(
           i === chain.hops.length - 1
             ? `${BRIDGE_GENERATED_PREFIX}[${shortChain}] 出口·${sanitizeSegment(res.name)}`
-            : `${BRIDGE_GENERATED_PREFIX}[${shortChain}] H${i + 1}·${sanitizeSegment(res.name)}`
+            : `${BRIDGE_GENERATED_PREFIX}[${shortChain}] H${i + 1}·${sanitizeSegment(res.name)}`,
+        )
         generatedProxies.push(
           buildResidentialProxyYaml(res, hopName, previousTargetName),
         )
@@ -791,7 +808,7 @@ export function generateBridgeYaml(
     },
   ]
 
-  // Keep original source proxy-groups (avoid name collisions) so users can still pick them as hops
+  // Keep original source proxy-groups (avoid name collisions and strip filtered info placeholder nodes)
   const originalGroups = Array.isArray(baseDoc['proxy-groups'])
     ? (baseDoc['proxy-groups'] as Record<string, unknown>[])
     : []
@@ -804,7 +821,17 @@ export function generateBridgeYaml(
       g.name !== TRANSIT_GROUP_NAME &&
       g.name !== AUTO_TRANSIT_GROUP_NAME
     ) {
-      proxyGroups.push(g)
+      if (Array.isArray(g.proxies)) {
+        const cleanedProxies = g.proxies.filter(
+          (entry) =>
+            typeof entry === 'string' && !isInfoPlaceholderNode(entry),
+        )
+        if (cleanedProxies.length > 0) {
+          proxyGroups.push({ ...g, proxies: cleanedProxies })
+        }
+      } else {
+        proxyGroups.push(g)
+      }
     }
   }
 
