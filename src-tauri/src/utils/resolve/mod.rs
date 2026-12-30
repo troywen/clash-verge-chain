@@ -74,6 +74,13 @@ async fn resolve_setup() {
 
     #[cfg(target_os = "macos")]
     crate::core::network_watch::start();
+    #[cfg(target_os = "windows")]
+    {
+        crate::core::win_tun_guard::start_watcher();
+        if Config::verge().await.data_arc().enable_tun_mode.unwrap_or(false) {
+            crate::core::win_tun_guard::ensure_tun_forwarding_clean().await;
+        }
+    }
 
     let core_init = AsyncHandler::spawn(|| async {
         init_core_manager().await;
