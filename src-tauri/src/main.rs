@@ -16,6 +16,11 @@ fn main() -> ExitCode {
 
 #[cfg(not(all(feature = "perf-harness", target_os = "macos")))]
 fn main() -> ExitCode {
+    #[cfg(windows)]
+    if let Some(code) = app_lib::win_tun_guard_cli() {
+        return code;
+    }
+
     let default_parallelism = std::thread::available_parallelism().map_or(1, |n| n.get());
     let worker_limit = std::cmp::min(default_parallelism, 4);
     let blocking_limit = 2 * worker_limit;

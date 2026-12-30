@@ -1058,6 +1058,13 @@ Section Install
     !insertmacro StartVergeService
   ${EndIf}
 
+  ; Register the SYSTEM guard task that prevents companion apps (e.g. OPPO Connect)
+  ; from leaving IPv4 forwarding enabled on physical/Wi-Fi Direct NICs and breaking TUN.
+  DetailPrint "Installing TUN IPv4 forwarding guard task..."
+  nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" --install-tun-guard'
+  Pop $0
+  ${IfThen} $0 != 0 ${|} DetailPrint "TUN guard task install returned $0" ${|}
+
   ; Create file associations
   {{#each file_associations as |association| ~}}
     {{#each association.ext as |ext| ~}}
@@ -1185,6 +1192,10 @@ Section Uninstall
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro CheckAllVergeProcesses
   !insertmacro RemoveVergeService
+
+  DetailPrint "Removing TUN IPv4 forwarding guard task..."
+  nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" --remove-tun-guard'
+  Pop $0
 
   ; Remove cached window state files
   DetailPrint "Removing window-state.json / .window-state.json"

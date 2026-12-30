@@ -49,6 +49,10 @@ async fn ensure_effect(
             ensure_restart(manager).await?;
         }
         Effect::ClashConfig => {
+            #[cfg(target_os = "windows")]
+            if patch.enable_tun_mode == Some(true) {
+                crate::core::win_tun_guard::ensure_tun_forwarding_clean().await;
+            }
             manager.update_config_in_patch(update, patch.tailscale.as_ref()).await?;
         }
         Effect::Autostart => autostart::update_launch().await?,

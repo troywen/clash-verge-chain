@@ -32,6 +32,11 @@ use tauri_plugin_deep_link::DeepLinkExt as _;
 
 pub static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
+#[cfg(windows)]
+pub fn win_tun_guard_cli() -> Option<std::process::ExitCode> {
+    core::win_tun_guard::handle_cli_flag()
+}
+
 mod app_init {
     use super::*;
 

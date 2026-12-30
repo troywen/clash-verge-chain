@@ -18,6 +18,8 @@ pub mod timer;
 pub mod tray;
 pub mod updater;
 pub mod validate;
+#[cfg(target_os = "windows")]
+pub mod win_tun_guard;
 pub mod win_uwp;
 
 pub use self::{manager::CoreManager, timer::Timer, updater::SilentUpdater};
